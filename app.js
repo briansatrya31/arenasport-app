@@ -772,7 +772,68 @@ function printOrSaveTicket() {
     return;
   }
 
-  window.print();
+  const ticketData = [
+    ['ArenaSport Pass', document.getElementById('ticketCode')?.textContent || ''],
+    ['Lapangan', document.getElementById('ticketVenue')?.textContent || ''],
+    ['Lokasi', document.getElementById('ticketLocation')?.textContent || ''],
+    ['Tanggal', document.getElementById('ticketDate')?.textContent || ''],
+    ['Waktu', document.getElementById('ticketTime')?.textContent || ''],
+    ['Pemesan', document.getElementById('ticketCustomer')?.textContent || ''],
+    ['Status', 'LUNAS']
+  ];
+
+  const pdfEscape = value => String(value)
+    .replace(/[^\x20-\x7E]/g, '')
+    .replace(/([\\()])/g, '\\$1');
+  const content = [
+    '0.08 0.38 0.27 rg',
+    '40 750 515 42 re f',
+    'BT /F1 20 Tf 1 1 1 rg 58 775 Td (ArenaSport Pass) Tj ET',
+    `BT /F1 11 Tf 1 1 1 rg 430 775 Td (${pdfEscape(ticketData[0][1])}) Tj ET`,
+    '0.06 0.09 0.17 rg',
+    `BT /F1 18 Tf 58 710 Td (${pdfEscape(ticketData[1][1])}) Tj ET`,
+    `BT /F1 11 Tf 0.28 0.34 0.42 rg 58 688 Td (${pdfEscape(ticketData[2][1])}) Tj ET`,
+    '0.88 0.91 0.94 RG 58 665 m 537 665 l S',
+    ...ticketData.slice(3).flatMap(([label, value], index) => {
+      const x = index % 2 === 0 ? 58 : 305;
+      const y = 625 - Math.floor(index / 2) * 62;
+      return [
+        `BT /F1 10 Tf 0.39 0.45 0.53 rg ${x} ${y} Td (${pdfEscape(label)}) Tj ET`,
+        `BT /F1 13 Tf 0.06 0.09 0.17 rg ${x} ${y - 18} Td (${pdfEscape(value)}) Tj ET`
+      ];
+    }),
+    '0.88 0.91 0.94 RG 58 375 m 537 375 l S',
+    'BT /F1 10 Tf 0.39 0.45 0.53 rg 58 345 Td (Tunjukkan tiket ini kepada staf lapangan saat tiba.) Tj ET',
+    'BT /F1 9 Tf 0.39 0.45 0.53 rg 58 50 Td (ArenaSport - Booking lapangan olahraga) Tj ET'
+  ].join('\n');
+
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  objects.forEach((object, index) => {
+    offsets[index + 1] = pdf.length;
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  });
+  const xrefOffset = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  offsets.slice(1).forEach(offset => { pdf += `${String(offset).padStart(10, '0')} 00000 n \n`; });
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+  const downloadUrl = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+  const downloadLink = document.createElement('a');
+  downloadLink.href = downloadUrl;
+  downloadLink.download = `tiket-${(ticketData[0][1] || 'booking').replace(/[^a-z0-9-]/gi, '-').toLowerCase()}.pdf`;
+  document.body.appendChild(downloadLink);
+  downloadLink.click();
+  downloadLink.remove();
+  URL.revokeObjectURL(downloadUrl);
+  showToast('Tiket berhasil didownload sebagai PDF.', 'fa-file-pdf');
 }
 
 function showNotifications() {
