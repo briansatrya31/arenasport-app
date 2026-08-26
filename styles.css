@@ -2588,6 +2588,45 @@ a {
 
 .btn-eticket-action:hover { filter: brightness(0.95); }
 
+/* Keep the printable ticket clean and exclude the surrounding application UI. */
+@media print {
+  body > * {
+    display: none !important;
+  }
+
+  #ticketModalBackdrop {
+    display: block !important;
+    position: static !important;
+    background: var(--white) !important;
+    padding: 0 !important;
+  }
+
+  #ticketModalBackdrop .app-modal-dialog {
+    display: block !important;
+    max-width: none !important;
+    width: 100% !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+
+  #ticketModalBackdrop .modal-close-btn,
+  #ticketModalBackdrop .success-animation-badge,
+  #ticketModalBackdrop .receipt-headline,
+  #ticketModalBackdrop .receipt-subhead,
+  #ticketModalBackdrop .eticket-footer {
+    display: none !important;
+  }
+
+  #ticketModalBackdrop .eticket-card {
+    width: 100% !important;
+    max-width: 560px !important;
+    margin: 0 auto !important;
+    box-shadow: none !important;
+    border: 1px solid #CBD5E1 !important;
+    break-inside: avoid;
+  }
+}
+
 /* User Menu Modal */
 .user-menu-header {
   display: flex;

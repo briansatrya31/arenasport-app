@@ -766,7 +766,13 @@ function closeTicketModal() {
 }
 
 function printOrSaveTicket() {
-  showToast('Tiket booking berhasil disimpan dalam format PDF!', 'fa-file-pdf');
+  const ticket = document.querySelector('.eticket-card');
+  if (!ticket) {
+    showToast('Tiket booking belum tersedia.', 'fa-triangle-exclamation');
+    return;
+  }
+
+  window.print();
 }
 
 function showNotifications() {
