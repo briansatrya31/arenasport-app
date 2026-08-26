@@ -1,44 +1,43 @@
 /**
  * ==========================================================================
- * ARENASPORT - JAVASCRIPT LOGIC WITH PHP & DATABASE API INTEGRATION
- * Supports direct PHP API communications & local instant fallback
+ * ARENASPORT - DESKTOP WEB APPLICATION LOGIC (PHP & DATABASE API)
+ * Standard Desktop Layout with Seamless SPA Interactions & Database Sync
  * ==========================================================================
  */
 
-// --- App State ---
+// --- Global App State ---
 const state = {
-  viewMode: 'android', // 'android' | 'desktop' | 'overview'
   currentScreen: 'home',
   navigationHistory: ['home'],
   
-  // Auth state
+  // Auth state (Synced with PHP $_SESSION or localStorage)
   user: null,
   
-  // Selected Venue for Booking
+  // Selected Venue for Detail / Booking
   selectedVenue: {
     id: 3,
     slug: 'stadion-hijau-pratama',
     name: 'Stadion Hijau Pratama',
     category: 'rumput-asli mini-soccer',
     location: 'Jakarta Pusat, DKI Jakarta',
-    address: 'Jl. Atletik No. 45, Jakarta Pusat',
+    address: 'Jl. Atletik No. 45, Jakarta Pusat, DKI Jakarta',
     court: 'Lapangan Utama (Standar FIFA)',
     basePrice: 250000,
-    img: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=900&q=80',
+    img: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80',
     rating: 4.8,
     reviews: '120+'
   },
 
-  // Active Schedule Selection
+  // Active Schedule Selection (Screen 4)
   schedule: {
     selectedDate: '20 Mei 2024',
-    selectedDay: 'Sen',
+    selectedDay: 'Senin',
     selectedDateNum: '20',
     selectedSlots: [],
     totalPrice: 0
   },
 
-  // Checkout State
+  // Checkout State (Screen 3)
   checkout: {
     venueName: 'Arena Sport Kuningan',
     location: 'Jakarta Selatan, DKI Jakarta',
@@ -51,7 +50,7 @@ const state = {
     promoCode: 'MAINKAN',
     promoDiscount: 15000,
     totalPayment: 287500,
-    paymentMethod: 'E-Wallet (Gopay/OVO)'
+    paymentMethod: 'E-Wallet (Gopay / OVO / Dana)'
   },
 
   // Saved Favorites
@@ -61,7 +60,7 @@ const state = {
   bookingHistory: []
 };
 
-// Fallback Venue Database (used if API is offline)
+// Fallback Venue Database (used if API is offline / direct file opening)
 const fallbackVenues = {
   'galaxy-mini-soccer': {
     slug: 'galaxy-mini-soccer',
@@ -69,9 +68,9 @@ const fallbackVenues = {
     category: 'mini-soccer sintetis',
     location: 'Kuningan, Jakarta Selatan',
     address: 'Jl. HR Rasuna Said Blok B No. 14, Kuningan, Jakarta Selatan',
-    court: 'Lapangan Galaxy 1 (Vinyl)',
+    court: 'Lapangan A (Vinyl)',
     basePrice: 250000,
-    img: 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=900&q=80',
+    img: 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=1200&q=80',
     rating: 4.9,
     reviews: '240+'
   },
@@ -83,7 +82,7 @@ const fallbackVenues = {
     address: 'Jl. Kyai Tapa No. 12, Grogol, Jakarta Barat',
     court: 'Lapangan B (Interlock)',
     basePrice: 150000,
-    img: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=900&q=80',
+    img: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80',
     rating: 4.7,
     reviews: '95+'
   },
@@ -92,10 +91,10 @@ const fallbackVenues = {
     name: 'Stadion Hijau Pratama',
     category: 'rumput-asli mini-soccer',
     location: 'Jakarta Pusat, DKI Jakarta',
-    address: 'Jl. Atletik No. 45, Jakarta Pusat',
+    address: 'Jl. Atletik No. 45, Jakarta Pusat, DKI Jakarta',
     court: 'Lapangan Utama (Standar FIFA)',
     basePrice: 250000,
-    img: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=900&q=80',
+    img: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80',
     rating: 4.8,
     reviews: '120+'
   },
@@ -107,7 +106,7 @@ const fallbackVenues = {
     address: 'Jl. Fatmawati Raya No. 88, Jakarta Selatan',
     court: 'Lapangan 1 (Taraflex)',
     basePrice: 150000,
-    img: 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=600&q=80',
+    img: 'https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=800&q=80',
     rating: 4.8,
     reviews: '150+'
   }
@@ -125,48 +124,9 @@ document.addEventListener('DOMContentLoaded', () => {
   loadFavorites();
   syncBookingHistory();
 
-  // Start live clock
-  updateStatusClock();
-  setInterval(updateStatusClock, 30000);
-
-  // Initialize Overview Replicas
-  renderOverviewReplicas();
-  
   // Set default initial screen
   navigateToScreen('home', false);
 });
-
-
-// ==========================================================================
-// VIEW MODE SWITCHER (Android vs Desktop vs 4-Screen Overview)
-// ==========================================================================
-function switchViewMode(mode) {
-  state.viewMode = mode;
-  document.body.className = `mode-${mode}`;
-
-  document.querySelectorAll('.view-mode-selector .mode-btn').forEach(btn => btn.classList.remove('active'));
-  if (mode === 'android') document.getElementById('btnModeAndroid').classList.add('active');
-  if (mode === 'desktop') document.getElementById('btnModeDesktop').classList.add('active');
-  if (mode === 'overview') document.getElementById('btnModeOverview').classList.add('active');
-
-  const overviewContainer = document.getElementById('overviewGridView');
-  const deviceFrame = document.getElementById('appDeviceFrame');
-
-  if (mode === 'overview') {
-    overviewContainer.style.display = 'block';
-    deviceFrame.style.display = 'none';
-    renderOverviewReplicas();
-    showToast('Mode 4-Layar Wireframe Aktif (Mockup View)');
-  } else {
-    overviewContainer.style.display = 'none';
-    deviceFrame.style.display = 'block';
-    if (mode === 'android') {
-      showToast('Mode Smartphone Android Aktif');
-    } else {
-      showToast('Mode Desktop Responsive Web Aktif');
-    }
-  }
-}
 
 
 // ==========================================================================
@@ -178,25 +138,24 @@ function navigateToScreen(screenId, pushHistory = true) {
   }
   state.currentScreen = screenId;
 
+  // Deactivate all screens
   document.querySelectorAll('.screen-view').forEach(view => {
     view.classList.remove('active');
   });
 
+  // Activate targeted screen view
   const targetElementId = 'screen' + capitalizeFirstLetter(screenId);
   const targetElement = document.getElementById(targetElementId);
   if (targetElement) {
     targetElement.classList.add('active');
-    const scrollBody = targetElement.querySelector('.screen-scroll-body');
-    if (scrollBody) scrollBody.scrollTop = 0;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  // Update Quick Nav Active Buttons
-  document.querySelectorAll('.quick-nav-btn').forEach(btn => btn.classList.remove('active'));
-  const quickBtn = document.getElementById(`qnav-${screenId}`);
-  if (quickBtn) quickBtn.classList.add('active');
-
-  if (state.viewMode === 'overview') {
-    switchViewMode('android');
+  // Update Navbar Active States
+  document.querySelectorAll('.desktop-nav-menu .nav-item').forEach(item => item.classList.remove('active'));
+  const menuHome = document.getElementById('menu-home');
+  if (screenId === 'home' && menuHome) {
+    menuHome.classList.add('active');
   }
 }
 
@@ -210,11 +169,6 @@ function navigateBack() {
   }
 }
 
-function selectScreenFromOverview(screenId) {
-  switchViewMode('android');
-  navigateToScreen(screenId);
-}
-
 function capitalizeFirstLetter(string) {
   return string.charAt(0).toUpperCase() + string.slice(1);
 }
@@ -226,7 +180,7 @@ function capitalizeFirstLetter(string) {
 async function goToDetail(slug) {
   let venue = fallbackVenues[slug] || fallbackVenues['stadion-hijau-pratama'];
 
-  // Try fetching latest venue detail from PHP API
+  // Fetch venue detail from PHP API
   try {
     const res = await fetch(`api/venues.php?action=detail&slug=${slug}`);
     if (res.ok) {
@@ -246,25 +200,26 @@ async function goToDetail(slug) {
         };
       }
     }
-  } catch (e) {
-    // Local fallback
-  }
+  } catch (e) {}
 
   state.selectedVenue = venue;
 
-  // Update Detail UI
+  // Update Detail UI elements
   document.getElementById('detailVenueName').textContent = venue.name;
+  document.getElementById('breadcrumbVenueName').textContent = venue.name;
   document.getElementById('detailMainImg').src = venue.img;
   document.getElementById('detailAddressText').textContent = venue.address;
   document.getElementById('detailBottomPrice').textContent = formatRupiah(venue.basePrice);
 
   const detailFav = document.getElementById('detailFavBtn');
-  if (state.favorites.includes(venue.slug)) {
-    detailFav.classList.add('active');
-    detailFav.innerHTML = '<i class="fa-solid fa-heart text-red"></i>';
-  } else {
-    detailFav.classList.remove('active');
-    detailFav.innerHTML = '<i class="fa-regular fa-heart"></i>';
+  if (detailFav) {
+    if (state.favorites.includes(venue.slug)) {
+      detailFav.classList.add('active');
+      detailFav.innerHTML = '<i class="fa-solid fa-heart text-red"></i> Tersimpan';
+    } else {
+      detailFav.classList.remove('active');
+      detailFav.innerHTML = '<i class="fa-regular fa-heart"></i> Simpan';
+    }
   }
 
   navigateToScreen('detail');
@@ -275,15 +230,19 @@ function goToSchedule(slug) {
   state.selectedVenue = venue;
 
   document.getElementById('scheduleVenueName').textContent = venue.name;
+  const breadcrumb = document.getElementById('scheduleBreadcrumbName');
+  if (breadcrumb) breadcrumb.textContent = venue.name;
+
   document.getElementById('scheduleVenueLoc').innerHTML = `<i class="fa-solid fa-location-dot"></i> ${venue.location}`;
   document.getElementById('scheduleVenueRate').textContent = formatRupiah(venue.basePrice);
   document.getElementById('scheduleVenueImg').src = venue.img;
 
+  // Reset selected slots for new session
   state.schedule.selectedSlots = [];
   state.schedule.totalPrice = 0;
   updateScheduleSummary();
 
-  document.querySelectorAll('.time-slot-card').forEach(card => card.classList.remove('selected'));
+  document.querySelectorAll('.time-slot-card-desktop').forEach(card => card.classList.remove('selected'));
   navigateToScreen('schedule');
 }
 
@@ -292,9 +251,9 @@ function goToSchedule(slug) {
 // DETAIL PAGE INTERACTIONS
 // ==========================================================================
 function selectDetailDate(btn, dateText) {
-  document.querySelectorAll('.schedule-pills-row .date-pill').forEach(pill => pill.classList.remove('active'));
+  document.querySelectorAll('.schedule-pills-wrap .date-pill').forEach(pill => pill.classList.remove('active'));
   btn.classList.add('active');
-  showToast(`Tanggal dipilih: ${dateText}`);
+  showToast(`Tanggal bermain dipilih: ${dateText}`);
 }
 
 function openGalleryLightbox(idx) {
@@ -321,12 +280,15 @@ function openDirectionsMap() {
 // SCHEDULE SELECTION LOGIC (Screen 4)
 // ==========================================================================
 function selectBookingDate(element, dateNum, dayName, fullDate) {
-  document.querySelectorAll('.date-card-item').forEach(card => card.classList.remove('active'));
+  document.querySelectorAll('.date-card-desktop').forEach(card => card.classList.remove('active'));
   element.classList.add('active');
 
   state.schedule.selectedDate = fullDate;
   state.schedule.selectedDay = dayName;
   state.schedule.selectedDateNum = dateNum;
+
+  const dateSummary = document.getElementById('summarySelectedDateText');
+  if (dateSummary) dateSummary.textContent = `${dayName}, ${fullDate}`;
 
   showToast(`Jadwal dipilih untuk: ${dayName}, ${fullDate}`, 'fa-calendar');
 }
@@ -351,13 +313,11 @@ function updateScheduleSummary() {
   const total = state.schedule.totalPrice;
 
   document.getElementById('scheduleTotalCost').textContent = formatRupiah(total);
-  document.getElementById('scheduleSessionCount').textContent = `(${count} sesi)`;
+  document.getElementById('scheduleSessionCount').textContent = `${count} sesi dipilih (${count} Jam)`;
 
   const proceedBtn = document.getElementById('btnScheduleProceed');
-  if (count > 0) {
-    proceedBtn.disabled = false;
-  } else {
-    proceedBtn.disabled = true;
+  if (proceedBtn) {
+    proceedBtn.disabled = count === 0;
   }
 }
 
@@ -396,15 +356,15 @@ function proceedToCheckout() {
 // CHECKOUT & PAYMENT LOGIC (Screen 3 & PHP API)
 // ==========================================================================
 function selectPaymentMethod(methodKey, cardElement) {
-  document.querySelectorAll('.payment-method-card').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.payment-card-desktop').forEach(c => c.classList.remove('active'));
   cardElement.classList.add('active');
 
   const names = {
-    'ewallet': 'E-Wallet (Gopay/OVO)',
+    'ewallet': 'E-Wallet (Gopay / OVO / Dana)',
     'va': 'Transfer Bank (Virtual Account)',
-    'qris': 'QRIS Pay'
+    'qris': 'QRIS Quick Pay'
   };
-  state.checkout.paymentMethod = names[methodKey] || 'E-Wallet (Gopay/OVO)';
+  state.checkout.paymentMethod = names[methodKey] || 'E-Wallet (Gopay / OVO / Dana)';
   showToast(`Metode Pembayaran: ${state.checkout.paymentMethod}`, 'fa-wallet');
 }
 
@@ -450,7 +410,6 @@ async function applyCustomPromo() {
     return;
   }
 
-  // Verify against PHP Database Promo API
   try {
     const res = await fetch(`api/promos.php?code=${code}`);
     if (res.ok) {
@@ -467,7 +426,6 @@ async function applyCustomPromo() {
     }
   } catch (e) {}
 
-  // Fallback check
   if (code === 'MAINKAN' || code === 'ARENASPORT') {
     state.checkout.promoCode = 'MAINKAN';
     calculateCheckoutTotals();
@@ -519,12 +477,9 @@ async function executePayment() {
         bookingCode = result.data.booking_code;
       }
     }
-  } catch (e) {
-    // Stored locally if offline
-  }
+  } catch (e) {}
 
   setTimeout(() => {
-    // Populate E-Ticket Modal
     document.getElementById('ticketCode').textContent = `#${bookingCode}`;
     document.getElementById('ticketVenue').textContent = state.checkout.venueName;
     document.getElementById('ticketLocation').textContent = state.checkout.location;
@@ -532,9 +487,7 @@ async function executePayment() {
     document.getElementById('ticketTime').textContent = state.checkout.time;
     document.getElementById('ticketCustomer').textContent = state.user.name;
 
-    // Refresh user bookings
     syncBookingHistory();
-
     openTicketModal();
   }, 900);
 }
@@ -556,7 +509,6 @@ async function syncUserSession() {
     }
   } catch (e) {}
 
-  // Fallback to localStorage or default demo member
   const savedUser = localStorage.getItem('arenasport_user');
   if (savedUser) {
     try { state.user = JSON.parse(savedUser); } catch (e) {}
@@ -572,30 +524,22 @@ async function syncUserSession() {
 }
 
 function updateAuthUI() {
-  const topSlot = document.getElementById('topBarAuthSlot');
-  const desktopSlot = document.getElementById('desktopAuthContainer');
-  const mobileHeaderUserBtn = document.getElementById('mobileHeaderUserBtn');
+  const desktopSlot = document.getElementById('desktopAuthSlot');
 
   if (state.user) {
     localStorage.setItem('arenasport_user', JSON.stringify(state.user));
 
-    const userBadgeHTML = `
-      <div class="user-logged-badge" onclick="openUserMenu()">
-        <div class="user-avatar-circle"><i class="fa-solid fa-user"></i></div>
-        <span>${state.user.name.split(' ')[0]}</span>
-      </div>
-    `;
-    if (topSlot) topSlot.innerHTML = userBadgeHTML;
     if (desktopSlot) {
       desktopSlot.innerHTML = `
-        <button class="user-logged-badge" onclick="openUserMenu()" style="background:var(--primary-soft); color:var(--primary-green); border:1px solid var(--primary-border);">
-          <div class="user-avatar-circle"><i class="fa-solid fa-user"></i></div>
-          <strong>${state.user.name}</strong>
+        <button class="btn-user-profile" onclick="openUserMenu()">
+          <div class="avatar-circle"><i class="fa-solid fa-user"></i></div>
+          <div class="user-text-wrap">
+            <span class="user-name-text">${state.user.name}</span>
+            <span class="user-role-tag">${state.user.role || 'Member'}</span>
+          </div>
+          <i class="fa-solid fa-chevron-down caret-icon"></i>
         </button>
       `;
-    }
-    if (mobileHeaderUserBtn) {
-      mobileHeaderUserBtn.innerHTML = '<i class="fa-solid fa-circle-user text-green"></i>';
     }
 
     const menuName = document.getElementById('userMenuName');
@@ -605,21 +549,12 @@ function updateAuthUI() {
   } else {
     localStorage.removeItem('arenasport_user');
 
-    const loginBtnHTML = `
-      <button class="btn-top-login" onclick="openLoginModal()">
-        <i class="fa-solid fa-user"></i> Masuk / Daftar
-      </button>
-    `;
-    if (topSlot) topSlot.innerHTML = loginBtnHTML;
     if (desktopSlot) {
       desktopSlot.innerHTML = `
-        <button class="btn-primary-sm" onclick="openLoginModal()">
-          <i class="fa-solid fa-user"></i> Masuk
+        <button class="btn-primary-login" onclick="openLoginModal()">
+          <i class="fa-solid fa-user"></i> Masuk / Daftar
         </button>
       `;
-    }
-    if (mobileHeaderUserBtn) {
-      mobileHeaderUserBtn.innerHTML = '<i class="fa-regular fa-circle-user"></i>';
     }
   }
 }
@@ -710,7 +645,6 @@ async function handleLoginForm(e) {
     }
   } catch (e) {}
 
-  // Local fallback
   const name = email.split('@')[0] || 'User ArenaSport';
   state.user = {
     name: name.charAt(0).toUpperCase() + name.slice(1),
@@ -832,7 +766,7 @@ function closeTicketModal() {
 }
 
 function printOrSaveTicket() {
-  showToast('Tiket booking berhasil disimpan ke perangkat dalam format PDF!', 'fa-file-pdf');
+  showToast('Tiket booking berhasil disimpan dalam format PDF!', 'fa-file-pdf');
 }
 
 function showNotifications() {
@@ -870,7 +804,6 @@ async function syncBookingHistory() {
     }
   } catch (e) {}
 
-  // Fallback seed
   if (state.bookingHistory.length === 0) {
     state.bookingHistory = [
       {
@@ -953,12 +886,20 @@ function toggleFavorite(event, venueSlug) {
   if (isFav) {
     state.favorites = state.favorites.filter(id => id !== venueSlug);
     btn.classList.remove('active');
-    btn.innerHTML = '<i class="fa-regular fa-heart"></i>';
+    if (btn.classList.contains('fav-heart-btn')) {
+      btn.innerHTML = '<i class="fa-regular fa-heart"></i>';
+    } else {
+      btn.innerHTML = '<i class="fa-regular fa-heart"></i> Simpan';
+    }
     showToast('Dihapus dari daftar favorit');
   } else {
     state.favorites.push(venueSlug);
     btn.classList.add('active');
-    btn.innerHTML = '<i class="fa-solid fa-heart text-red"></i>';
+    if (btn.classList.contains('fav-heart-btn')) {
+      btn.innerHTML = '<i class="fa-solid fa-heart text-red"></i>';
+    } else {
+      btn.innerHTML = '<i class="fa-solid fa-heart text-red"></i> Tersimpan';
+    }
     showToast('Ditambahkan ke lapangan favorit!', 'fa-heart');
   }
   saveFavorites();
@@ -969,31 +910,17 @@ function toggleFavoriteList() {
 }
 
 function handleSearch(query) {
-  const clearBtn = document.getElementById('searchClearBtn');
-  const cards = document.querySelectorAll('.field-card');
+  const cards = document.querySelectorAll('.field-card-desktop');
   const term = query.toLowerCase().trim();
-
-  if (clearBtn) {
-    clearBtn.style.display = term.length > 0 ? 'block' : 'none';
-  }
 
   cards.forEach(card => {
     const text = card.textContent.toLowerCase();
     if (text.includes(term)) {
-      card.style.display = 'block';
+      card.style.display = 'flex';
     } else {
       card.style.display = 'none';
     }
   });
-}
-
-function clearSearch() {
-  const input = document.getElementById('searchInput');
-  if (input) {
-    input.value = '';
-    handleSearch('');
-    input.focus();
-  }
 }
 
 function filterByCategory(categoryKey, element) {
@@ -1002,11 +929,11 @@ function filterByCategory(categoryKey, element) {
     element.classList.add('active');
   }
 
-  const cards = document.querySelectorAll('.field-card');
+  const cards = document.querySelectorAll('.field-card-desktop');
   cards.forEach(card => {
     const catData = card.getAttribute('data-category') || '';
     if (categoryKey === 'all' || catData.includes(categoryKey)) {
-      card.style.display = 'block';
+      card.style.display = 'flex';
     } else {
       card.style.display = 'none';
     }
@@ -1019,47 +946,10 @@ function filterByCategory(categoryKey, element) {
 
 
 // ==========================================================================
-// 4-SCREEN OVERVIEW REPLICA RENDERER (Mockup View)
-// ==========================================================================
-function renderOverviewReplicas() {
-  const replicaHome = document.getElementById('replicaHome');
-  const replicaDetail = document.getElementById('replicaDetail');
-  const replicaCheckout = document.getElementById('replicaCheckout');
-  const replicaSchedule = document.getElementById('replicaSchedule');
-
-  const screenHome = document.getElementById('screenHome');
-  const screenDetail = document.getElementById('screenDetail');
-  const screenCheckout = document.getElementById('screenCheckout');
-  const screenSchedule = document.getElementById('screenSchedule');
-
-  if (replicaHome && screenHome) {
-    replicaHome.innerHTML = screenHome.innerHTML;
-  }
-  if (replicaDetail && screenDetail) {
-    replicaDetail.innerHTML = screenDetail.innerHTML;
-  }
-  if (replicaCheckout && screenCheckout) {
-    replicaCheckout.innerHTML = screenCheckout.innerHTML;
-  }
-  if (replicaSchedule && screenSchedule) {
-    replicaSchedule.innerHTML = screenSchedule.innerHTML;
-  }
-}
-
-
-// ==========================================================================
-// HELPERS (Formatting, Clock, Toasts)
+// HELPERS (Formatting, Toasts)
 // ==========================================================================
 function formatRupiah(num) {
   return 'Rp ' + Number(num).toLocaleString('id-ID');
-}
-
-function updateStatusClock() {
-  const now = new Date();
-  const hours = String(now.getHours()).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
-  const clock = document.getElementById('statusClock');
-  if (clock) clock.textContent = `${hours}:${minutes}`;
 }
 
 function showToast(message, iconClass = 'fa-circle-info') {
